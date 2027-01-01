@@ -5,7 +5,7 @@ const web = u => /^https:\/\//.test(u || '') ? esc(u) : '';
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2 6.4 20.3l1.2-6.3L3 9.6l6.3-.8z"/></svg>';
 const LENS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>';
 const PITCH = '<svg viewBox="0 0 900 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M450 -50V450M-20 90H110V310H-20M920 90H790V310H920M110 150a62 62 0 0 1 0 100M790 150a62 62 0 0 0 0 100"/><circle cx="450" cy="200" r="105"/><circle cx="450" cy="200" r="4" fill="#ffffff38"/></svg>';
-const SITE = 'https://www.ursl-soccer.com/';
+const SITE = 'https://www.ursl-soccer.com/', SCHEDULES = SITE + 'division-schedules';
 const ui = { q: '', f: '', form: null };
 let L, raw, downloads = null;
 
@@ -100,10 +100,13 @@ async function sync(id, asked) {
 }
 const syncAll = () => { if (canFeed && L && document.visibilityState === 'visible') for (const [id, v] of follows) if (v.feed && Date.now() - (v.feed.at || 0) > EVERY - 5e3) sync(id); };
 document.addEventListener('visibilitychange', syncAll); addEventListener('online', syncAll); setInterval(syncAll, EVERY);
-const linkForm = (team, onHero) => `<form id="link" data-team="${esc(team)}" class="${onHero ? '' : 'panel'}">${onHero ? '' : '<h2>Connect the OTTO SPORT calendar</h2>'}
-  <p${onHero ? '' : ' class="meta"'}>In the OTTO SPORT app, open your team’s calendar, tap <b>Sync</b>, then <b>Copy URL</b>. Paste it here and games will fill in and stay up to date.</p>
+const linkForm = team => `<form id="link" data-team="${esc(team)}" class="panel"><p class="meta">In the OTTO SPORT app, open your team’s calendar, tap <b>Sync</b>, then <b>Copy URL</b>. Paste it here and games will fill in and stay up to date.</p>
   <div class="paste"><input id="feed" name="link" type="text" inputmode="url" required autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2000" aria-label="Calendar link" placeholder="Paste calendar link"><button class="btn">Connect</button></div>
   <p id="linkerr" role="alert"></p><p class="small">The link is private to your family. It’s kept only on this device and sent only to read the schedule.</p></form>`;
+/* The same two boxes start a team on the first screen and on the Add a team page. */
+const addForm = (panel, head) => `<form id="add"${panel ? ' class="panel"' : ''}>${head}
+  <div class="grid"><label>Team name<input id="aname" name="name" maxlength="60" required autocomplete="off" placeholder="BUSA 7v7"></label><label>Division or age <small>(optional)</small><input id="adiv" name="division" maxlength="60" autocomplete="off" placeholder="3/4th grade boys"></label></div>
+  <div class="acts"><button class="btn">Follow this team</button></div></form>`;
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function toggle(id) {
   const n = L.teams.get(id)?.name || 'team';
@@ -134,8 +137,8 @@ const nextCard = (g, acts = '') => { const p = place(g); return `
 
 function my() {
   const mine = [...follows.keys()].filter(id => L.teams.has(id));
-  if (!mine.length && canFeed && !raw.teams.length) return hero(`<h1>Follow your child’s team</h1><div style="margin-top:10px">${linkForm('', true)}</div><div class="acts"><a class="btn ghost" href="#find">Add a team by hand</a></div>`);
-  if (!mine.length) return hero(`<h1>Find your child’s team</h1><p style="margin:10px 0 18px;font-size:18px">${raw.teams.length ? 'Search for the team, tap the star,' : 'Search for the team, follow it,'} and its next game will be waiting here every time you open this page.</p>
+  if (!mine.length && !raw.teams.length) return hero(`<h1>Follow your child’s team</h1>${addForm(false, '<p style="margin:10px 0 18px;font-size:18px">Type the team’s name, then add its games from the league’s schedule. The next one will be waiting here every time you open this page.</p>')}`);
+  if (!mine.length) return hero(`<h1>Find your child’s team</h1><p style="margin:10px 0 18px;font-size:18px">Search for the team, tap the star, and its next game will be waiting here every time you open this page.</p>
     <form id="start" class="search">${LENS}<input id="q0" type="search" placeholder="Try “BUSA 7v7”" aria-label="Team, club, age or format" autocomplete="off"></form>
     <div class="acts"><button class="btn" form="start">Search teams</button></div>`);
   const nexts = mine.map(id => ({ id, g: L.next(id) })).filter(x => x.g).sort((a, b) => (a.g.date + a.g.time).localeCompare(b.g.date + b.g.time));
@@ -149,14 +152,12 @@ function my() {
 const filters = () => { const s = new Set(); for (const v of L.divisions.values()) { if (v.format) s.add(v.format); if (v.age) s.add(v.age); } return [...s].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })); };
 function find() {
   const f = filters();
+  if (!raw.teams.length) return `<section class="wrap sec"><h1>Add a team</h1>${addForm(true, '<p class="meta">The league has no team list online right now, so type the name as you know it.</p>')}</section>`;
   return `<section class="wrap sec"><h1 style="margin-bottom:16px">Find a team</h1>
     <div class="search">${LENS}<input id="q" type="search" value="${esc(ui.q)}" placeholder="Team, club, age or format" aria-label="Search teams" autocomplete="off"></div>
     ${f.length > 1 ? `<div class="chips" role="group" aria-label="Filter">${['', ...f].map(x => `<button data-f="${esc(x)}" aria-pressed="${ui.f === x}">${esc(x || 'All')}</button>`).join('')}</div>` : ''}
     <div id="hits"></div>
-    ${canFeed ? linkForm('') : ''}
-    <form id="add" class="panel"><h2>Add a team yourself</h2><p class="meta">${raw.teams.length ? 'Not in the list? Add it and enter its games as you get them.' : 'No calendar link? Add your team here and enter its games as you get them.'}</p>
-      <div class="grid"><label>Team name<input id="aname" name="name" maxlength="60" required autocomplete="off" placeholder="BUSA 7v7"></label><label>Division or age <small>(optional)</small><input id="adiv" name="division" maxlength="60" autocomplete="off" placeholder="3/4th grade boys"></label></div>
-      <button class="btn">Add and follow</button></form></section>`;
+    ${addForm(true, '<h2>Add a team yourself</h2><p class="meta">Not in the list? Add it and enter its games as you get them.</p>')}</section>`;
 }
 function hits() {
   const box = $('#hits'); if (!box) return;
@@ -173,8 +174,8 @@ const field = (id, key, label, value, hint = '') => `<label>${label}<input id="d
 const ago = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : day(new Date(t).toLocaleDateString('en-CA')); };
 function feedBar(id) {
   const v = follows.get(id), bad = problem.get(id);
-  if (!canFeed || !v?.team) return '';
-  if (!v.feed) return linkForm(id);
+  if (!v?.team) return '';
+  if (!canFeed || !v.feed) return `<div class="bar"><span>Games can move, so check the league’s page before you travel.</span><a class="edit sched" href="${SCHEDULES}" target="_blank" rel="noopener">League schedule</a></div>`;
   return `<div class="bar" role="status"><span>${syncing.has(id) ? 'Checking the calendar…' : bad ? `${esc(bad.message)} Showing the schedule from ${ago(v.feed.at)}.` : `From the OTTO SPORT calendar, checked ${ago(v.feed.at)}`}</span><button class="edit" data-sync${syncing.has(id) ? ' disabled' : ''}>Refresh</button></div>${bad?.dead ? linkForm(id) : ''}`;
 }
 function gameForm(id) {
@@ -186,7 +187,7 @@ function gameForm(id) {
     ${i('opp', 'Opponent', 'text', 'required maxlength="60"')}${i('date', 'Date', 'date', 'required')}${i('time', 'Kick-off', 'time')}${i('field', 'Field', 'text', 'maxlength="100" placeholder="Name or address"')}
     <label>Home or away<select id="g-home" name="home"><option value="1">Home</option><option value=""${g.home ? '' : ' selected'}>Away</option></select></label>
     ${scores}</div>
-    <div class="acts"><button class="btn">Save game</button><button type="button" class="btn quiet" data-cancel>Cancel</button>${g.id ? '<button type="button" class="btn quiet" data-drop>Delete game</button>' : ''}</div></form>`;
+    <div class="acts"><button class="btn">Save game</button>${g.id ? '' : '<button class="btn quiet" name="more">Save and add another</button>'}<button type="button" class="btn quiet" data-cancel>Cancel</button>${g.id ? '<button type="button" class="btn quiet" data-drop>Delete game</button>' : ''}</div></form>`;
 }
 function team(id) {
   const t = L.teams.get(id);
@@ -207,17 +208,17 @@ function team(id) {
     `<div class="wrap">${feedBar(id)}${t.own ? gameForm(id) : ''}
     ${up.length ? `<section class="sec"><h2>Coming up</h2><ul>${up.map(line).join('')}</ul></section>` : ''}
     ${past.length ? `<section class="sec"><h2>Results</h2>${rec.w + rec.d + rec.l ? `<p class="meta">Won ${rec.w}, drew ${rec.d}, lost ${rec.l}</p>` : ''}<ul>${past.map(line).join('')}</ul></section>` : ''}
-    ${all.length ? '' : `<p class="empty">${f?.feed ? 'The calendar is connected, but the league hasn’t posted any games to it yet. They’ll appear here when it does.' : t.own ? 'No games yet. Add the first one from the coach’s message or the league schedule.' : 'No games have been posted for this team yet.'}</p>`}
+    ${all.length ? '' : `<p class="empty">${f?.feed ? 'The calendar is connected, but the league hasn’t posted any games to it yet. They’ll appear here when it does.' : t.own ? 'No games yet. Open the league schedule, then add each game with the button above.' : 'No games have been posted for this team yet.'}</p>`}
     ${st.rows.length > 1 ? `<section class="sec"><h2>${esc(v.name || 'Division')} standings</h2><table><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th class="opt">GF</th><th class="opt">GA</th><th>Pts</th></tr></thead><tbody>
       ${st.rows.map((r, i) => `<tr${r.teamId === id ? ' class="me"' : ''}><td>${i + 1}</td><td><a href="#team-${esc(r.teamId)}">${esc(name(r.teamId))}</a></td>${['p', 'w', 'd', 'l'].map(k => `<td>${esc(r[k] ?? '')}</td>`).join('')}<td class="opt">${esc(r.gf ?? '')}</td><td class="opt">${esc(r.ga ?? '')}</td><td>${esc(r.pts ?? '')}</td></tr>`).join('')}
       </tbody></table>${st.posted ? '' : '<p class="note">Worked out here from posted scores, 3 points for a win and 1 for a draw. The league’s own table decides.</p>'}</section>` : ''}
-    ${on ? `<section class="sec"><h2>Team details</h2><div class="grid">${t.own ? field(id, 'name', 'Team name', t.name) + field(id, 'division', 'Division or age', f.team.division) : ''}${field(id, 'tag', 'Your tag', f.tag, 'A nickname, or “Saturday team”')}</div></section>` : ''}</div>`;
+    ${on ? `<section class="sec"><h2>Team details</h2><div class="grid">${t.own ? field(id, 'name', 'Team name', t.name) + field(id, 'division', 'Division or age', f.team.division) : ''}${field(id, 'tag', 'Your tag', f.tag, 'A nickname, or “Saturday team”')}</div>${canFeed && t.own && !f.feed ? `<details><summary>Have an OTTO SPORT calendar link?</summary>${linkForm(id)}</details>` : ''}</section>` : ''}</div>`;
 }
 
 let shown = '';
 function draw() {
   if (!L) return;
-  const h = decodeURIComponent(location.hash.slice(1)) || 'my', tab = h === 'find' || h.startsWith('team-') ? 'find' : 'my';
+  const h = decodeURIComponent(location.hash.slice(1)) || 'my', tab = h === 'find' || h.startsWith('team-') && !follows.has(h.slice(5)) ? 'find' : 'my';
   document.querySelectorAll('nav a').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (h === 'find' && shown === 'find' && $('#q')) return hits();
   const f = document.activeElement?.dataset?.follow;
@@ -273,7 +274,7 @@ view.addEventListener('submit', e => {
     const n = f.elements.name.value.trim(); if (!n) return;
     const id = uid('my-'); ui.q = '';
     change(id, { tag: '', at: Date.now(), team: { name: n, division: f.elements.division.value.trim() }, games: [] }, `Following ${n}`);
-    location.hash = 'team-' + id;
+    navigator.storage?.persist?.().catch(() => {}); location.hash = 'team-' + id;
   } else if (f.id === 'game') {
     const { team, ...g } = ui.form, v = follows.get(team); if (!v) return;
     const one = s => String(s ?? '').trim();
@@ -283,7 +284,9 @@ view.addEventListener('submit', e => {
       const scores = { ...v.scores }; if (game.us === '') delete scores[g.id]; else scores[g.id] = { us: game.us, them: game.them };
       ui.form = null; change(team, { ...v, scores }, 'Score saved'); return draw();
     }
-    ui.form = null; change(team, { ...v, games: [...(v.games || []).filter(x => x.id !== game.id), game] }, 'Game saved'); draw();
+    ui.form = null; change(team, { ...v, games: [...(v.games || []).filter(x => x.id !== game.id), game] }, 'Game saved');
+    if (e.submitter?.name === 'more') ui.form = { home: '1', team };
+    draw(); if (ui.form) $('#g-opp').focus();
   }
 });
 
@@ -291,12 +294,12 @@ async function start(kept) {
   Object.assign(ui, kept || {});
   try {
     const r = await fetch('data/league.json'); if (!r.ok) throw 0;
-    raw = await r.json(); build();
+    raw = await r.json(); build(); if (!raw.teams.length) $('nav a[data-tab=find] span').textContent = 'Add a team';
   } catch {
     view.innerHTML = `<section class="wrap sec"><h1>Schedule not loaded</h1><p class="note">The team list couldn’t be read. Reload the page, or check the league site.</p><a class="btn quiet" href="${SITE}" target="_blank" rel="noopener">Open ursl-soccer.com</a></section>`; return;
   }
   const d = raw;
-  $('#foot').innerHTML = `${d.sample ? '<strong>Made-up sample teams and games.</strong> ' : ''}${d.updated ? `Schedule copied from the league site on ${esc(day(d.updated, { month: 'long', day: 'numeric', year: 'numeric' }))}. ` : ''}${canFeed ? 'Games come from your team’s OTTO SPORT calendar or are added by you. ' : d.teams.length ? '' : `The league’s online schedule was unavailable when last checked on ${esc(day(d.checked, { month: 'long', day: 'numeric', year: 'numeric' }))}, so only games you add show here. `}Check <a href="${SITE}" target="_blank" rel="noopener">ursl-soccer.com</a> before you travel, as games can move. Not an official league app.`;
+  $('#foot').innerHTML = `${d.sample ? '<strong>Made-up sample teams and games.</strong> ' : ''}${d.updated ? `Schedule copied from the league site on ${esc(day(d.updated, { month: 'long', day: 'numeric', year: 'numeric' }))}. ` : ''}${d.teams.length ? '' : `The league’s schedule page was empty on ${esc(day(d.checked, { month: 'long', day: 'numeric', year: 'numeric' }))}, so the games here are the ones you add. `}Check <a href="${SITE}" target="_blank" rel="noopener">ursl-soccer.com</a> before you travel, as games can move. Not an official league app.`;
   draw(); connect(); syncAll();
 }
 const hot = window.claude?.hot;

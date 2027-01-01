@@ -59,9 +59,10 @@ footer{padding-block:26px 40px;color:var(--soft);font-size:15px}
 label{font-weight:600;display:block}label small{font-weight:400;color:var(--soft)}label input,label select{margin-top:6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px;margin-top:14px;align-items:end}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .panel{background:var(--tint);border-radius:16px;padding:20px 16px;margin-top:22px}.panel>.btn{margin-top:18px}.panel .quiet{background:var(--bg)}
-#link b{font-weight:600}.paste{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}.paste input{flex:1 1 220px;width:auto}.paste .btn{min-height:50px;border-radius:25px}.small{font-size:14px;margin-top:10px}#linkerr:not(:empty){margin-top:10px;font-weight:600}.panel #linkerr{color:var(--loss)}.hero #linkerr:not(:empty){background:#fff;color:#8c1d18;border-radius:8px;padding:6px 12px}
+#link b{font-weight:600}.paste{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}.paste input{flex:1 1 220px;width:auto}.paste .btn{min-height:50px;border-radius:25px}.small{font-size:14px;margin-top:10px}#linkerr:not(:empty){margin-top:10px;font-weight:600}.panel #linkerr{color:var(--loss)}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--soft);font-size:15px;padding-top:14px}
-.bar .edit{flex:none}
+.bar .edit{flex:none}.sched{display:flex;align-items:center}
+.hero label small{color:inherit}details{margin-top:22px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--soft);font-weight:600}details .panel{margin-top:6px}
 .edit{min-height:44px;padding:0 0 0 12px;border:0;background:none;color:var(--link);font:600 15px Barlow,sans-serif;text-decoration:underline;cursor:pointer}
 #toast button{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;min-height:32px}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 18px;font-weight:600;width:max-content;max-width:88vw;z-index:9}#toast:empty{display:none}
