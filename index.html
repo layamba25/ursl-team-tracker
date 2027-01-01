@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>URSL team tracker</title>
+<meta name="claude:search" content="A phone-friendly soccer team tracker for parents in a recreational league. Search for a team or add one, follow it, give it a tag, enter games and scores, and see the next game, field, schedule and results. Pitch-green match card with a white list below. Also called a team follower, fixtures app or schedule finder.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<meta name="theme-color" content="#0b6b40">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#my">URSL team tracker</a>
+  <span class="host"><claude-comment></claude-comment><claude-share></claude-share></span>
+  <nav aria-label="Main">
+    <a href="#my" data-tab="my"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2 6.4 20.3l1.2-6.3L3 9.6l6.3-.8z"/></svg>My teams</a>
+    <a href="#find" data-tab="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>Find a team</a>
+  </nav>
+</header>
+<main id="view"><p class="wrap note">Loading teams…</p></main>
+<footer class="wrap" id="foot"></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="league.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
